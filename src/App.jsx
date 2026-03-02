@@ -83,6 +83,9 @@ function App() {
     let newFavs
     if (favorites.includes(postId)) {
       newFavs = favorites.filter(id => id !== postId)
+      
+      // Remove from UI if we're on the favorites view
+      setFavoritePosts(prev => prev.filter(p => p.id !== postId))
     } else {
       newFavs = [...favorites, postId]
     }

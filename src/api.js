@@ -13,3 +13,18 @@ export const login = async (username, password) => {
 
   return response.json()
 }
+
+export const authFetch = async (endpoint, token, options = {}) => {
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      ...options.headers,
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    }
+  })
+
+  if (!response.ok) throw new Error(`API call failed: ${endpoint}`)
+  
+  return response.json()
+}

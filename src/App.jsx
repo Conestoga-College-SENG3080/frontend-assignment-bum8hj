@@ -11,15 +11,11 @@ function App() {
   const [forumName, setForumName] = useState('')
   const [posts, setPosts] = useState([])
 
-  const searchForum = async () => {
-    if (!forumName) return
-    try {
-      const data = await authFetch(`/forums/${forumName}?sortBy=hot&limit=10`, token)
-      setPosts(data)
-    } catch (error) {
-      console.error("Error fetching forum posts:", error)
-    }
-  }
+  // React was crying about cascading updates or something when using useEffect
+  const [favorites, setFavorites] = useState(() => {
+    const saved = localStorage.getItem('creddit_favorites')
+    return saved ? JSON.parse(saved) : []
+  })
 
   // Login when app loads/mounts
   useEffect(() => {
@@ -37,6 +33,36 @@ function App() {
 
     authenticate()
   }, [])
+
+  // Function to search for a forum and load its posts (10 posts sorted by hot)
+  const searchForum = async () => {
+    if (!forumName) return
+    try {
+      const data = await authFetch(`/forums/${forumName}?sortBy=hot&limit=10`, token)
+      setPosts(data)
+    } catch (error) {
+      console.error("Error fetching forum posts:", error)
+    }
+  }
+
+  // Keep favorites in sync with localStorage
+  useEffect(() => {
+    localStorage.setItem('creddit_favorites', JSON.stringify(favorites))
+  }, [favorites])
+
+  // Function to favorite/unfavorite a post by ID
+  const toggleFavorite = (postId) => {
+    let newFavs
+    if (favorites.includes(postId)) {
+      newFavs = favorites.filter(id => id !== postId)
+    } else {
+      newFavs = [...favorites, postId]
+    }
+    
+    setFavorites(newFavs)
+
+    localStorage.setItem('creddit_favorites', JSON.stringify(newFavs))
+  }
 
   if (!token || !user) return <div>Loading Creddit...</div>
 
@@ -64,6 +90,10 @@ function App() {
               <h3>{post.title}</h3>
               <p>{post.content}</p>
               <p>By {post.author} | Likes: {post.totalLikes}</p>
+              
+              <button onClick={() => toggleFavorite(post.id)}>
+                {favorites.includes(post.id) ? 'Unfavorite' : 'Favorite'}
+              </button>
             </div>
           ))}
         </div>

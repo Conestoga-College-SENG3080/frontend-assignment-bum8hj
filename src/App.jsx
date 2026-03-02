@@ -1,34 +1,39 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { login } from './api'
+
+const USERNAME = 'halqhwaizi6386' 
+const PASSWORD = '8896386'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [token, setToken] = useState(null)
+  const [user, setUser] = useState(null)
+
+  // Login when app loads/mounts
+  useEffect(() => {
+    const authenticate = async () => {
+      try {
+        const data = await login(USERNAME, PASSWORD)
+
+        // Persist token and user info in state to stay logged in across views
+        setToken(data.access_token)
+        setUser(data.user)
+      } catch (error) {
+        console.error("Authentication failed:", error)
+      }
+    }
+
+    authenticate()
+  }, [])
+
+  if (!token || !user) return <div>Loading Creddit...</div>
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <div>
+      <header>
+        <h1>Creddit</h1>
+        <p>Welcome, <b>{user.firstName} {user.lastName}</b></p>
+      </header>
+    </div>
   )
 }
 

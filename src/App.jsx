@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { authFetch, login } from './api'
 
-const USERNAME = 'halqhwaizi6386' 
-const PASSWORD = '8896386'
+const USERNAME = import.meta.env.VITE_USERNAME
+const PASSWORD = import.meta.env.VITE_PASSWORD
 
 function App() {
   const [token, setToken] = useState(null)
   const [user, setUser] = useState(null)
 
+  // Broke man's react-router
+  const [view, setView] = useState('home') // 'home' or 'favorites'
+
   const [forumName, setForumName] = useState('')
   const [posts, setPosts] = useState([])
+  const [favoritePosts, setFavoritePosts] = useState([])
 
   // React was crying about cascading updates or something when using useEffect
   const [favorites, setFavorites] = useState(() => {
@@ -45,6 +49,30 @@ function App() {
     }
   }
 
+  // Function to fetch favorite posts
+  const loadFavoritePosts = async () => {
+    if (favorites.length === 0) {
+      setFavoritePosts([])
+      return
+    }
+
+    try {
+      const res = await fetch(`https://awf-api.lvl99.dev/posts`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ids: favorites })
+      })
+
+      const data = await res.json()
+      setFavoritePosts(data)
+    } catch (err) {
+      console.error("Error loading favorites:", err)
+    }
+  }
+
   // Keep favorites in sync with localStorage
   useEffect(() => {
     localStorage.setItem('creddit_favorites', JSON.stringify(favorites))
@@ -71,33 +99,58 @@ function App() {
       <header>
         <h1>Creddit</h1>
         <p>Welcome, <b>{user.firstName} {user.lastName}</b></p>
+        
+        <nav>
+          <button onClick={() => setView('home')}>Home</button>
+          <button onClick={() => {
+            setView('favorites')
+            loadFavoritePosts()
+          }}>My Favorites</button>
+      </nav>
       </header>
-
-      <div>
+      
+      {view === 'home' ? (
         <div>
-          <input 
-            type="text" 
-            placeholder="Enter forum name (e.g. funny, todayilearned)" 
-            value={forumName}
-            onChange={(e) => setForumName(e.target.value)}
-          />
-          <button onClick={searchForum}>Search</button>
+          <div>
+            <input 
+              type="text" 
+              placeholder="Enter forum name (e.g. funny, todayilearned)" 
+              value={forumName}
+              onChange={(e) => setForumName(e.target.value)}
+            />
+            <button onClick={searchForum}>Search</button>
+          </div>
+
+          <div>
+            {posts.map(post => (
+              <div key={post.id}>
+                <h3>{post.title}</h3>
+                <p>{post.content}</p>
+                <p>By {post.author} | Likes: {post.totalLikes}</p>
+                
+                <button onClick={() => toggleFavorite(post.id)}>
+                  {favorites.includes(post.id) ? 'Unfavorite' : 'Favorite'}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
-
+      ) : (
         <div>
-          {posts.map(post => (
+          <h2>My Favorite Posts</h2>
+          {favoritePosts.length === 0 && <p>No favorites yet.</p>}
+
+          {favoritePosts.map(post => (
             <div key={post.id}>
               <h3>{post.title}</h3>
               <p>{post.content}</p>
               <p>By {post.author} | Likes: {post.totalLikes}</p>
-              
-              <button onClick={() => toggleFavorite(post.id)}>
-                {favorites.includes(post.id) ? 'Unfavorite' : 'Favorite'}
-              </button>
+
+              <button onClick={() => toggleFavorite(post.id)}>Unfavorite</button>
             </div>
           ))}
         </div>
-      </div>
+      )}
     </div>
   )
 }
